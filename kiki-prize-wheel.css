@@ -1,0 +1,360 @@
+/* ============================================================
+   KIKI'S BIRTHDAY PRIZE WHEEL
+   Dark neon pink/purple aesthetic — standalone styles
+   ============================================================ */
+
+:root {
+  --pw-dark: #0a050f;
+  --pw-dark-2: #14081c;
+  --pw-panel: #1e0a2a;
+  --pw-neon-pink: #ff00ff;
+  --pw-neon-purple: #b300ff;
+  --pw-neon-blue: #00d9ff;
+  --pw-neon-yellow: #ffd700;
+  --pw-neon-green: #00ff9d;
+  --pw-glow-pink: 0 0 14px rgba(255, 0, 255, 0.7), 0 0 30px rgba(255, 0, 255, 0.35);
+  --pw-glow-purple: 0 0 14px rgba(179, 0, 255, 0.7), 0 0 30px rgba(179, 0, 255, 0.35);
+  --pw-glow-blue: 0 0 14px rgba(0, 217, 255, 0.7), 0 0 30px rgba(0, 217, 255, 0.35);
+  --pw-ink: #ffe8ff;
+  --pw-ink-soft: #d8b8f0;
+  --pw-border: rgba(255, 0, 255, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+  background: var(--pw-dark);
+  color: var(--pw-ink);
+  overflow-x: hidden;
+}
+
+.pw-page {
+  min-height: 100vh;
+  padding: 24px;
+  background: radial-gradient(circle at 25% 25%, #3a0a5a 0, transparent 45%),
+              radial-gradient(circle at 75% 75%, #5a00aa 0, transparent 45%),
+              var(--pw-dark);
+}
+
+.pw-section {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.pw-eyebrow {
+  font-family: 'Gochi Hand', 'Segoe Print', cursive;
+  color: var(--pw-neon-pink);
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  text-shadow: var(--pw-glow-pink);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.pw-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  margin: 0 0 12px;
+  background: linear-gradient(to right, var(--pw-neon-pink), var(--pw-neon-purple), var(--pw-neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: var(--pw-glow-purple);
+}
+
+.pw-subtitle {
+  color: var(--pw-ink-soft);
+  font-size: 1.05rem;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+/* HUD */
+.pw-hud {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  background: var(--pw-panel);
+  border: 2px solid var(--pw-border);
+  border-radius: 18px;
+  padding: 14px 20px;
+  box-shadow: var(--pw-glow-purple);
+}
+
+.pw-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--pw-ink);
+}
+
+.pw-pill strong {
+  color: var(--pw-neon-pink);
+  text-shadow: var(--pw-glow-pink);
+  font-size: 1.25rem;
+}
+
+/* Wheel stage */
+.pw-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+  position: relative;
+}
+
+.pw-wheel-wrap {
+  position: relative;
+  width: min(520px, 92vw);
+  height: min(520px, 92vw);
+  max-width: 520px;
+  max-height: 520px;
+  margin: 0 auto;
+}
+
+.pw-wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 8px solid var(--pw-border);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--pw-glow-pink), inset 0 0 40px rgba(255,0,255,0.15);
+  transform: rotate(0deg);
+  transition: transform 0.05s linear; /* spun by JS */
+}
+
+/* Pointer */
+.pw-pointer {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
+  border-bottom: 40px solid var(--pw-neon-pink);
+  z-index: 10;
+  filter: drop-shadow(0 0 12px rgba(255,0,255,0.9));
+  animation: pw-pointer-bounce 2s ease-in-out infinite;
+}
+
+@keyframes pw-pointer-bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-8px); }
+}
+
+.pw-pointer-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: 60px;
+  background: radial-gradient(circle, rgba(255,0,255,0.4), transparent 70%);
+  border-radius: 50%;
+  z-index: 9;
+  pointer-events: none;
+  animation: pw-glow-pulse 2s ease-in-out infinite;
+}
+
+@keyframes pw-glow-pulse {
+  0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+}
+
+/* Spin button */
+.pw-controls {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.pw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 30px;
+  border-radius: 14px;
+  border: 2px solid var(--pw-neon-pink);
+  background: transparent;
+  color: var(--pw-neon-pink);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 1.1rem;
+  cursor: pointer;
+  text-shadow: var(--pw-glow-pink);
+  box-shadow: var(--pw-glow-pink);
+  transition: all 0.2s ease;
+}
+
+.pw-btn:hover:not(:disabled) {
+  background: var(--pw-neon-pink);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 0 24px rgba(255, 0, 255, 0.9);
+}
+
+.pw-btn:active:not(:disabled) { transform: translateY(0); }
+
+.pw-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+/* Voucher wallet */
+.pw-wallet {
+  background: var(--pw-panel);
+  border: 2px solid var(--pw-border);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: var(--pw-glow-purple);
+}
+
+.pw-wallet h3 {
+  font-family: 'Gochi Hand', 'Segoe Print', cursive;
+  color: var(--pw-neon-blue);
+  font-size: 1.6rem;
+  margin: 0 0 16px;
+  text-shadow: var(--pw-glow-blue);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pw-vouchers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.pw-voucher {
+  background: var(--pw-dark-2);
+  border: 2px solid var(--pw-neon-purple);
+  border-radius: 16px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--pw-glow-purple);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.pw-voucher:hover {
+  transform: translateY(-3px);
+  border-color: var(--pw-neon-blue);
+  box-shadow: var(--pw-glow-blue);
+}
+
+.pw-voucher::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 6px;
+  background: linear-gradient(90deg, var(--pw-neon-pink), var(--pw-neon-purple), var(--pw-neon-blue));
+}
+
+.pw-voucher h4 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+  color: var(--pw-ink);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.pw-voucher .pw-code {
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--pw-neon-yellow);
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+  margin: 8px 0;
+  display: block;
+}
+
+.pw-voucher .pw-expiry {
+  font-size: 0.82rem;
+  color: var(--pw-ink-soft);
+  margin-bottom: 12px;
+  display: block;
+}
+
+.pw-claim {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--pw-neon-blue);
+  text-shadow: var(--pw-glow-blue);
+  border: 1px solid var(--pw-neon-blue);
+  border-radius: 10px;
+  padding: 6px 12px;
+  background: rgba(0, 217, 255, 0.1);
+  cursor: default;
+}
+
+.pw-empty {
+  text-align: center;
+  color: var(--pw-ink-soft);
+  padding: 30px 0;
+  font-size: 1rem;
+}
+
+.pw-spin-result {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 100;
+  display: none;
+  place-items: center;
+  text-align: center;
+  padding: 32px 24px;
+  background: var(--pw-panel);
+  border: 3px solid var(--pw-neon-pink);
+  border-radius: 24px;
+  box-shadow: var(--pw-glow-pink);
+  max-width: 400px;
+  width: 90%;
+  animation: pw-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.pw-spin-result.open { display: grid; }
+
+@keyframes pw-pop {
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+
+.pw-spin-result h2 {
+  font-size: 1.5rem;
+  margin: 0 0 8px;
+  color: var(--pw-neon-pink);
+  text-shadow: var(--pw-glow-pink);
+}
+
+.pw-spin-result p {
+  color: var(--pw-ink-soft);
+  margin-bottom: 20px;
+  font-size: 1rem;
+}
+
+.pw-spin-result .pw-btn { margin-top: 8px; }
+
+.pw-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+}
+
+@media (max-width: 600px) {
+  .pw-page { padding: 16px; }
+  .pw-wheel-wrap { width: min(320px, 90vw); height: min(320px, 90vw); }
+  .pw-pointer { top: -20px; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 32px solid var(--pw-neon-pink); }
+  .pw-vouchers { grid-template-columns: 1fr; }
+}

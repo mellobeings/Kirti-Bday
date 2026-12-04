@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiki's Birthday Prize Wheel | Kirti's Birthday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&family=Gochi+Hand&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kiki-prize-wheel.css">
+<style>
+/* Wheel slice overlay text */
+.pw-slice {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 100%; height: 100%;
+  transform-origin: center center;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 55%;
+  pointer-events: none;
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 0 0 8px rgba(0,0,0,0.8);
+  white-space: nowrap;
+}
+.pw-slice-inner {
+  display: inline-block;
+  background: rgba(0,0,0,0.35);
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.25);
+  backdrop-filter: blur(2px);
+}
+</style>
+</head>
+<body>
+
+<div class="pw-page">
+  <section class="pw-section">
+    <span class="pw-eyebrow">spin to win 🎰</span>
+    <h1 class="pw-title">Kiki's Birthday Prize Wheel</h1>
+    <p class="pw-subtitle">Spin the wheel and win claimable vouchers from Mello. Screenshot and send them to me!</p>
+
+    <!-- HUD -->
+    <div class="pw-hud">
+      <div class="pw-pill">🎡 <strong id="pw-spins">3</strong> spins left</div>
+      <div class="pw-pill">🎁 <strong id="pw-won">0</strong> won</div>
+    </div>
+
+    <!-- Wheel stage -->
+    <div class="pw-stage">
+      <div class="pw-wheel-wrap">
+        <div class="pw-pointer"></div>
+        <div class="pw-pointer-glow"></div>
+        <canvas id="pw-wheel" width="520" height="520" class="pw-wheel"></canvas>
+        <!-- Slice labels -->
+        <div id="pw-slices"></div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="pw-controls">
+      <button class="pw-btn" id="pw-spin-btn" type="button">🎡 Spin Wheel</button>
+    </div>
+
+    <!-- Voucher wallet -->
+    <div class="pw-wallet">
+      <h3>📜 My Won Vouchers</h3>
+      <div class="pw-vouchers" id="pw-vouchers">
+        <div class="pw-empty">No vouchers yet — spin the wheel!</div>
+      </div>
+    </div>
+
+    <!-- Spin result popup -->
+    <div class="pw-spin-result" id="pw-result">
+      <h2 id="pw-result-title">Prize Won!</h2>
+      <p id="pw-result-text">You won something amazing!</p>
+      <button class="pw-btn" id="pw-result-close" type="button">Keep Spinning</button>
+    </div>
+
+    <!-- Confetti canvas -->
+    <canvas class="pw-confetti" id="pw-confetti" width="1200" height="800"></canvas>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   KIKI'S BIRTHDAY PRIZE WHEEL LOGIC
+   ============================================================ */
+
+const SLICES = [
+  { label: 'Monster Energy, Zero Ultra ⚡', color: '#ff00ff', textColor: '#fff' },
+  { label: 'Unlimited Obby Carries 🎮', color: '#b300ff', textColor: '#fff' },
+  { label: '1 Tight Hug (Redeemable IRL) 🤗', color: '#00d9ff', textColor: '#000' },
+  { label: 'Mello Obeys 1 Command 👑', color: '#ffd700', textColor: '#000' },
+  { label: 'Late-Night VC + Horror Game 👻', color: '#8a2be2', textColor: '#fff' },
+  { label: 'Adopt a Virtual Cat Together 🐱', color: '#ff00ff', textColor: '#fff' },
+  { label: 'JACKPOT: All Prizes Unlocked! 💎', color: '#00ff9d', textColor: '#000', jackpot: true },
+  { label: "Truth or Dare (Mello's Choice) 🔥", color: '#ff4500', textColor: '#fff' },
+];
+
+const NUM_SLICES = SLICES.length;
+const SLICE_ANGLE = 360 / NUM_SLICES;
+const WINNABLE_INDICES = SLICES
+  .map((slice, index) => ({ slice, index }))
+  .filter(({ slice }) => !slice.jackpot)
+  .map(({ index }) => index);
+const MAX_SPINS = 3;
+
+let spinsLeft = MAX_SPINS;
+let wonCount = 0;
+let wonVouchers = [];
+let currentRotation = 0;
+let isSpinning = false;
+let audioCtx = null;
+
+const wheelCanvas = document.getElementById('pw-wheel');
+const ctx = wheelCanvas.getContext('2d');
+const slicesEl = document.getElementById('pw-slices');
+const spinsEl = document.getElementById('pw-spins');
+const wonEl = document.getElementById('pw-won');
+const vouchersEl = document.getElementById('pw-vouchers');
+const spinBtn = document.getElementById('pw-spin-btn');
+const resultPopup = document.getElementById('pw-result');
+const resultTitle = document.getElementById('pw-result-title');
+const resultText = document.getElementById('pw-result-text');
+const resultClose = document.getElementById('pw-result-close');
+const confettiCanvas = document.getElementById('pw-confetti');
+const confettiCtx = confettiCanvas.getContext('2d');
+
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function tickSound() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.frequency.setValueAtTime(600, t);
+  osc.frequency.exponentialRampToValueAtTime(1200, t + 0.05);
+  gain.gain.setValueAtTime(0.05, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.1);
+}
+
+function drawWheel(startAngle = 0) {
+  const cx = wheelCanvas.width / 2;
+  const cy = wheelCanvas.height / 2;
+  const radius = wheelCanvas.width / 2 - 10;
+  ctx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+
+  SLICES.forEach((slice, i) => {
+    const angle = startAngle + i * SLICE_ANGLE;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((angle * Math.PI) / 180);
+
+    // Slice
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, 0, (SLICE_ANGLE * Math.PI) / 180);
+    ctx.closePath();
+    ctx.fillStyle = slice.color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Border line between slices
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(radius, 0);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  });
+
+  // Center hub
+  ctx.beginPath();
+  ctx.arc(cx, cy, 30, 0, 2 * Math.PI);
+  ctx.fillStyle = '#0a050f';
+  ctx.fill();
+  ctx.strokeStyle = varGet('--pw-neon-pink');
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Glow ring
+  const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius);
+  grad.addColorStop(0, 'rgba(255,0,255,0.15)');
+  grad.addColorStop(1, 'rgba(255,0,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Arrow indicator line at top
+  ctx.beginPath();
+  ctx.moveTo(cx, 10);
+  ctx.lineTo(cx, 42);
+  ctx.strokeStyle = '#ff00ff';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+}
+
+function varGet(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#ff00ff';
+}
+
+function renderSlices() {
+  slicesEl.innerHTML = '';
+  SLICES.forEach((slice, i) => {
+    const div = document.createElement('div');
+    div.className = 'pw-slice';
+    // Rotate each slice to its position
+    const rotation = i * SLICE_ANGLE + SLICE_ANGLE / 2;
+    div.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
+    const inner = document.createElement('div');
+    inner.className = 'pw-slice-inner';
+    inner.style.color = slice.textColor;
+    inner.textContent = slice.label;
+    div.appendChild(inner);
+    slicesEl.appendChild(div);
+  });
+}
+
+function getWinningSlice(finalRotation) {
+  // Normalize rotation to 0-360
+  const norm = ((finalRotation % 360) + 360) % 360;
+  // Pointer is at top (0 deg / 360 deg). Wheel rotates clockwise.
+  // The slice that ends up at the top (pointer position) is the winner.
+  // Slice 0 starts at top (0 to SLICE_ANGLE). After rotation R, slice i covers...
+  // Easier: compute angle from top going clockwise: (360 - norm) % 360
+  const pointerAngle = (360 - norm) % 360;
+  const index = Math.floor(pointerAngle / SLICE_ANGLE);
+  return SLICES[index % NUM_SLICES];
+}
+
+function spinWheel() {
+  if (isSpinning) return;
+  if (spinsLeft <= 0) {
+    resultTitle.textContent = 'Out of Spins!';
+    resultText.textContent = 'You used all 3 free spins. Refresh to play again.';
+    resultPopup.classList.add('open');
+    return;
+  }
+
+  initAudio();
+
+  isSpinning = true;
+  spinsLeft--;
+  spinsEl.textContent = spinsLeft;
+  spinBtn.disabled = true;
+  spinBtn.textContent = 'Spinning…';
+
+  // Random extra rotations + landing slice
+  const extraRotations = 5 + Math.floor(Math.random() * 3); // 5-7 full spins
+  const targetSliceIndex = WINNABLE_INDICES[Math.floor(Math.random() * WINNABLE_INDICES.length)];
+  // We want target slice to end at top. Slice 0 is at top at 0 deg.
+  // To make targetSliceIndex end at top: final = extraRotations*360 + (targetSliceIndex * SLICE_ANGLE)
+  // But pointer reads at top; we need the slice at top after rotation.
+  const targetAngle = targetSliceIndex * SLICE_ANGLE;
+  const finalRotation = extraRotations * 360 + targetAngle;
+
+  // Physics: ease out
+  const duration = 4000; // ms
+  const start = performance.now();
+  const startRotation = currentRotation;
+  const delta = finalRotation - startRotation;
+
+  let tickId = 0;
+
+  function animate(now) {
+    const elapsed = now - start;
+    let progress = elapsed / duration;
+    if (progress > 1) progress = 1;
+
+    // Ease out cubic
+    const ease = 1 - Math.pow(1 - progress, 3);
+
+    currentRotation = startRotation + delta * ease;
+    wheelCanvas.style.transform = `rotate(${currentRotation}deg)`;
+
+    // Tick sound every ~20 degrees during spin
+    const currentTick = Math.floor(currentRotation / 20);
+    if (currentTick > tickId) {
+      tickSound();
+      tickId = currentTick;
+    }
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      finishSpin(targetSliceIndex);
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+function finishSpin(targetSliceIndex) {
+  const prize = SLICES[targetSliceIndex];
+  currentRotation = (currentRotation % 360 + 360) % 360;
+  wheelCanvas.style.transform = `rotate(${currentRotation}deg)`;
+
+  // Confetti burst
+  burstConfetti();
+
+  // Add voucher
+  const code = 'KIKI-BDAY-' + String(wonVouchers.length + 1).padStart(2, '0');
+  wonVouchers.push({ code, prize: prize.label, wonAt: new Date().toLocaleDateString() });
+  wonCount++;
+  wonEl.textContent = wonCount;
+  renderVouchers();
+
+  // Show result popup
+  resultTitle.textContent = prize.label;
+  resultText.textContent = 'Screw the rules — this one\'s for you, Kiki! 💕';
+  resultPopup.classList.add('open');
+
+  isSpinning = false;
+  spinBtn.disabled = false;
+  spinBtn.textContent = '🎡 Spin Wheel';
+}
+
+function renderVouchers() {
+  vouchersEl.innerHTML = '';
+  if (wonVouchers.length === 0) {
+    vouchersEl.innerHTML = '<div class="pw-empty">No vouchers yet — spin the wheel!</div>';
+    return;
+  }
+  wonVouchers.forEach((v, i) => {
+    const card = document.createElement('div');
+    card.className = 'pw-voucher';
+    card.innerHTML = `
+      <h4>${v.prize}</h4>
+      <span class="pw-code">${v.code}</span>
+      <span class="pw-expiry">Expiry: Never • Won ${v.wonAt}</span>
+      <span class="pw-claim">📸 Screenshot & Send to Mello</span>
+    `;
+    vouchersEl.appendChild(card);
+  });
+}
+
+function burstConfetti() {
+  const cw = window.innerWidth;
+  const ch = window.innerHeight;
+  confettiCanvas.width = cw;
+  confettiCanvas.height = ch;
+  const particles = [];
+  const colors = ['#ff00ff', '#b300ff', '#00d9ff', '#ffd700', '#00ff9d', '#fff'];
+  for (let i = 0; i < 120; i++) {
+    particles.push({
+      x: cw / 2,
+      y: ch / 2,
+      vx: (Math.random() - 0.5) * 18,
+      vy: (Math.random() - 0.5) * 18,
+      size: Math.random() * 8 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1.0,
+      decay: Math.random() * 0.015 + 0.01
+    });
+  }
+
+  let confettiId = 0;
+  function draw() {
+    confettiCtx.clearRect(0, 0, cw, ch);
+    let active = false;
+    confettiCtx.save();
+    for (const p of particles) {
+      if (p.life <= 0) continue;
+      active = true;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.25; // gravity
+      p.life -= p.decay;
+      confettiCtx.globalAlpha = p.life;
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    confettiCtx.restore();
+    if (active) {
+      confettiId = requestAnimationFrame(draw);
+    } else {
+      confettiCtx.clearRect(0, 0, cw, ch);
+    }
+  }
+  draw();
+}
+
+// Event listeners
+spinBtn.addEventListener('click', spinWheel);
+resultClose.addEventListener('click', () => {
+  resultPopup.classList.remove('open');
+  if (spinsLeft <= 0 && wonCount > 0) {
+    // Still allow them to see vouchers
+  }
+});
+
+// Init
+drawWheel(0);
+renderSlices();
+renderVouchers();
+spinsEl.textContent = spinsLeft;
+wonEl.textContent = wonCount;
+
+</script>
+
+</body>
+</html>

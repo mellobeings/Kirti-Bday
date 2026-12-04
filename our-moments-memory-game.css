@@ -1,0 +1,284 @@
+/* ============================================================
+   OUR MOMENTS — MEMORY CARD FLIP GAME
+   Dark neon pink/purple aesthetic — standalone styles
+   ============================================================ */
+
+/* Root palette */
+:root {
+  --om-dark: #0f0515;
+  --om-dark-2: #1a0a22;
+  --om-panel: #251030;
+  --om-neon-pink: #ff00ff;
+  --om-neon-pink-soft: rgba(255, 0, 255, 0.35);
+  --om-neon-purple: #b300ff;
+  --om-neon-blue: #00d9ff;
+  --om-neon-cyan: #00ffea;
+  --om-glow: 0 0 14px rgba(255, 0, 255, 0.6), 0 0 28px rgba(179, 0, 255, 0.4);
+  --om-glow-purple: 0 0 14px rgba(179, 0, 255, 0.6), 0 0 28px rgba(255, 0, 255, 0.4);
+  --om-ink: #e8d8ff;
+  --om-ink-soft: #b89df0;
+  --om-border: rgba(255, 0, 255, 0.35);
+  --om-card-front: linear-gradient(135deg, #2d1040 0%, #4a0e6e 100%);
+  --om-card-back: linear-gradient(135deg, #1a0a22 0%, #2d1040 100%);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+  background: var(--om-dark);
+  color: var(--om-ink);
+  overflow-x: hidden;
+}
+
+.om-page {
+  min-height: 100vh;
+  padding: 24px;
+  background: radial-gradient(circle at 20% 30%, #3a0a5a 0, transparent 45%),
+              radial-gradient(circle at 80% 70%, #5a00aa 0, transparent 45%),
+              var(--om-dark);
+}
+
+/* Section header */
+.om-section {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.om-eyebrow {
+  font-family: 'Gochi Hand', 'Segoe Print', cursive;
+  color: var(--om-neon-pink);
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  text-shadow: var(--om-glow);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.om-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  margin: 0 0 12px;
+  background: linear-gradient(to right, var(--om-neon-pink), var(--om-neon-purple), var(--om-neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: var(--om-glow);
+}
+
+.om-subtitle {
+  color: var(--om-ink-soft);
+  font-size: 1.05rem;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+/* HUD / stats */
+.om-hud {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  background: var(--om-panel);
+  border: 2px solid var(--om-border);
+  border-radius: 18px;
+  padding: 14px 20px;
+  box-shadow: var(--om-glow-purple);
+}
+
+.om-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--om-ink);
+}
+
+.om-pill strong {
+  color: var(--om-neon-pink);
+  text-shadow: var(--om-glow);
+  font-size: 1.25rem;
+}
+
+/* Game board */
+.om-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  max-width: 640px;
+  margin: 0 auto 32px;
+  perspective: 1000px;
+}
+
+@media (max-width: 600px) {
+  .om-board { gap: 10px; max-width: 100%; }
+  .om-page { padding: 16px; }
+}
+
+/* Card */
+.om-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.55s cubic-bezier(0.4, 0.26, 0, 0.82);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+}
+
+.om-card.flipped { transform: rotateY(180deg); }
+.om-card.matched {
+  border: 3px solid var(--om-neon-cyan);
+  box-shadow: var(--om-glow), inset 0 0 20px rgba(0, 217, 255, 0.25);
+  transform: scale(1.03);
+  filter: brightness(1.1);
+  cursor: default;
+}
+
+.om-card-inner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 2px solid var(--om-border);
+  overflow: hidden;
+}
+
+.om-card-front {
+  background: var(--om-card-front);
+  display: grid;
+  place-items: center;
+  color: var(--om-ink-soft);
+  font-size: 3rem;
+  z-index: 2;
+  transform: rotateY(0deg);
+}
+
+.om-card-front img {
+  width: 78%;
+  height: 78%;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid rgba(255,0,255,0.5);
+  box-shadow: var(--om-glow);
+}
+
+.om-card-back {
+  background: var(--om-card-back);
+  transform: rotateY(180deg);
+  z-index: 1;
+}
+
+/* Controls */
+.om-controls {
+  max-width: 900px;
+  margin: 0 auto 40px;
+  text-align: center;
+}
+
+.om-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 2px solid var(--om-neon-pink);
+  background: transparent;
+  color: var(--om-neon-pink);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  text-shadow: var(--om-glow);
+  box-shadow: var(--om-glow);
+  transition: all 0.2s ease;
+}
+
+.om-btn:hover {
+  background: var(--om-neon-pink);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 0 22px rgba(255, 0, 255, 0.8);
+}
+
+.om-btn:active { transform: translateY(0); }
+
+.om-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Win overlay */
+.om-win {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  background: rgba(15, 5, 21, 0.85);
+  backdrop-filter: blur(8px);
+}
+
+.om-win.open { display: grid; }
+
+.om-win-card {
+  text-align: center;
+  padding: 40px 32px;
+  border-radius: 24px;
+  background: var(--om-panel);
+  border: 3px solid var(--om-neon-pink);
+  box-shadow: var(--om-glow), 0 0 0 4px rgba(255,0,255,0.15);
+  max-width: 420px;
+  width: 90%;
+  transform: scale(0.85);
+  animation: om-pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes om-pop-in {
+  to { transform: scale(1); }
+}
+
+.om-win h2 {
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  margin: 0 0 10px;
+  background: linear-gradient(to right, var(--om-neon-pink), var(--om-neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.om-win p {
+  color: var(--om-ink-soft);
+  font-size: 1.1rem;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.om-win .om-stats {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.om-win .om-stat {
+  background: var(--om-dark-2);
+  border: 1px solid var(--om-border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 800;
+  color: var(--om-neon-pink);
+  text-shadow: var(--om-glow);
+}
+
+@media (max-width: 480px) {
+  .om-board { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .om-card-front { font-size: 2.2rem; }
+  .om-win-card { padding: 30px 20px; }
+}
